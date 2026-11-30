@@ -14,6 +14,10 @@ export function buildIntro(
   const all = <T extends HTMLElement>(sel: string, scope: ParentNode = root) =>
     Array.from(scope.querySelectorAll<T>(sel));
   const part = (name: string) => all(`[data-in='${name}']`, slide);
+  const otherIn = all(
+    "[data-in]:not([data-in='badge']):not([data-in='text']):not([data-in='cta']):not([data-in='emblem']):not([data-in='tabs'])",
+    slide,
+  );
 
   const curtain = all("[data-curtain]");
   const logo = all("[data-intro='logo']");
@@ -47,7 +51,7 @@ export function buildIntro(
   splits.reveal(slide, tl, 1.55); // 4 (termina por volta de 3.2s: respiro visual)
 
   tl.to(
-    [...part("badge"), ...part("text")],
+    [...part("badge"), ...part("text"), ...otherIn],
     { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.12, ease: "power3.out" },
     2.5,
   ) // 5

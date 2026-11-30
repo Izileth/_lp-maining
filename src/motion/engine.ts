@@ -8,6 +8,7 @@ export type EngineOptions = {
   slides: HTMLElement[];
   splits: Splits;
   reduce: () => boolean;
+  initialIndex?: number;
   /** Permite ao "cromo" (contador, paginação, tema) entrar na mesma timeline */
   onTransition?: (tl: gsap.core.Timeline, ctx: TransitionCtx) => void;
 };
@@ -15,6 +16,7 @@ export type EngineOptions = {
 export type Engine = {
   go(to: number, opts?: { queue?: boolean }): boolean;
   readonly index: number;
+  readonly targetIndex: number;
   enable(): void;
   disable(): void;
   destroy(): void;
@@ -26,13 +28,15 @@ export function createEngine({
   slides,
   splits,
   reduce,
+  initialIndex = 0,
   onTransition,
 }: EngineOptions): Engine {
   const stage = slides[0].parentElement as HTMLElement;
   const shade = stage.querySelector<HTMLElement>("[data-shade]");
   const last = slides.length - 1;
 
-  let index = 0;
+  let index = initialIndex;
+  let targetIndex = initialIndex;
   let busy = false;
   let enabled = false;
   let armed = true; // 1 troca por gesto de roda
@@ -41,8 +45,8 @@ export function createEngine({
   let contentTl: gsap.core.Timeline | null = null; // entrada do conteúdo (independe do lock)
 
   slides.forEach((s, i) => {
-    gsap.set(s, { autoAlpha: i === 0 ? 1 : 0, zIndex: i === 0 ? 2 : 0 });
-    s.inert = i !== 0;
+    gsap.set(s, { autoAlpha: i === index ? 1 : 0, zIndex: i === index ? 2 : 0 });
+    s.inert = i !== index;
   });
 
   function finish(from: number, to: number) {
@@ -60,6 +64,7 @@ export function createEngine({
 
     active = null;
     busy = false;
+    targetIndex = to;
 
     // Um clique feito durante a animação vira "próximo destino"
     if (pending !== null && pending !== index) {
@@ -75,7 +80,7 @@ export function createEngine({
     const to = gsap.utils.clamp(0, last, target);
     if (!enabled) return false;
     if (busy) {
-      if (queue) pending = to;
+      if (queue && to !== targetIndex) pending = to;
       return false;
     }
     if (to === index) return false;
@@ -99,6 +104,7 @@ export function createEngine({
 
     busy = true;
     index = to;
+    targetIndex = to;
     inc.inert = false;
 
     resetContent(inc, splits, dir);
@@ -200,6 +206,9 @@ export function createEngine({
     go,
     get index() {
       return index;
+    },
+    get targetIndex() {
+      return targetIndex;
     },
     enable() {
       enabled = true;

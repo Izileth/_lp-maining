@@ -13,12 +13,12 @@ export const PALETA: Record<TemaNome, { ink: string; paper: string }> = {
 };
 
 // Ordem = ordem dos slides em App.tsx
-export const SECOES: { rotulo: string; tema: TemaNome }[] = [
-  { rotulo: "Início", tema: "claro" },
-  { rotulo: "Coleção", tema: "claro" },
-  { rotulo: "Lookbook", tema: "claro" },
-  { rotulo: "Drop", tema: "escuro" },
-  { rotulo: "Lojas", tema: "claro" },
+export const SECOES: { rotulo: string; path: string; tema: TemaNome }[] = [
+  { rotulo: "Início", path: "/", tema: "claro" },
+  { rotulo: "Coleção", path: "/colecao", tema: "claro" },
+  { rotulo: "Lookbook", path: "/lookbook", tema: "claro" },
+  { rotulo: "Drop", path: "/drop", tema: "escuro" },
+  { rotulo: "Lojas", path: "/lojas", tema: "claro" },
 ];
 
 // 👇 Hero: cada aba tem imagem, selo, texto, CTA e destino (índice do slide)

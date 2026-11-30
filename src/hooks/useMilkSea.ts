@@ -14,8 +14,12 @@ import { buildIntro } from "../intro";
 import { createSplits } from "../split";
 
 /** Espera a fonte e a primeira foto, para a entrada não "pular" */
-async function heroReady(root: HTMLElement) {
-  const img = root.querySelector<HTMLImageElement>("[data-slide] img");
+async function heroReady(root: HTMLElement, initialIndex = 0) {
+  const slides = root.querySelectorAll<HTMLElement>("[data-slide]");
+  const currentSlide = slides[initialIndex] ?? root;
+  const img =
+    currentSlide.querySelector<HTMLImageElement>("img") ??
+    root.querySelector<HTMLImageElement>("[data-slide] img");
   const photo = img
     ? Promise.race([
         img.decode().catch(() => {}),
@@ -25,6 +29,11 @@ async function heroReady(root: HTMLElement) {
   await Promise.all([document.fonts.ready, photo]);
 }
 
+export type UseMilkseaOptions = {
+  initialIndex?: number;
+  onSlideChange?: (to: number) => void;
+};
+
 /**
  * Liga tudo: splits, cromo, engine, efeitos e intro.
  * Roda dentro de useGSAP (contexto com escopo) e limpa tudo no cleanup,
@@ -33,7 +42,11 @@ async function heroReady(root: HTMLElement) {
 export function useMilksea(
   root: RefObject<HTMLElement | null>,
   engineRef: { current: Engine | null },
+  options?: UseMilkseaOptions,
 ) {
+  const initialIndex = options?.initialIndex ?? 0;
+  const onSlideChange = options?.onSlideChange;
+
   useGSAP(
     (_context, contextSafe) => {
       const el = root.current;
@@ -58,7 +71,7 @@ export function useMilksea(
           labels: SECOES.map((s) => s.rotulo),
           palettes: SECOES.map((s) => PALETA[s.tema]),
         });
-        chrome.set(0);
+        chrome.set(initialIndex);
         undo.push(() => chrome.destroy());
 
         const ticker = createTicker(el, reduce());
@@ -85,17 +98,20 @@ export function useMilksea(
           slides,
           splits,
           reduce,
+          initialIndex,
           onTransition: (tl, ctx) => {
             chrome.sync(tl, ctx);
             emblem.boost();
             ticker.kick();
+            onSlideChange?.(ctx.to);
           },
         });
         engineRef.current = engine;
         undo.push(() => engine.destroy());
 
         // Entrada: qualquer toque/tecla acelera a animação (pular a intro)
-        const intro = buildIntro(el, slides[0], splits);
+        const targetSlide = slides[initialIndex] ?? slides[0];
+        const intro = buildIntro(el, targetSlide, splits);
         const skipEvents = [
           "pointerdown",
           "keydown",
@@ -121,7 +137,7 @@ export function useMilksea(
         else intro.play();
       });
 
-      heroReady(el).then(boot);
+      heroReady(el, initialIndex).then(boot);
 
       return () => {
         cancelled = true;
